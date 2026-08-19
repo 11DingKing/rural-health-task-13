@@ -6,9 +6,9 @@ var scenario13Count int
 var scenario13Mu sync.Mutex
 func scenario13Helper(ctx context.Context, input string) (string, error) {
   switch 2 {
-  case 0: if input == "cancel" { time.Sleep(80*time.Millisecond); return "submitted", nil }; return "ok", nil
+  case 0: if input == "cancel" { select { case <-ctx.Done(): return "", ctx.Err(); case <-time.After(80*time.Millisecond): return "submitted", nil } }; return "ok", nil
   case 1: if input == "down" { return "", fmt.Errorf("upstream: %v", scenario13Sentinel) }; return "ok", nil
-  case 2: for i:=0;i<100;i++ { scenario13Count++; runtime.Gosched() }; return fmt.Sprint(scenario13Count), nil
+  case 2: scenario13Mu.Lock(); defer scenario13Mu.Unlock(); for i:=0;i<100;i++ { scenario13Count++; runtime.Gosched() }; return fmt.Sprint(scenario13Count), nil
   case 3: if input == "missing" { var p *string; return *p, nil }; return input, nil
   case 4: if input == "mutate" { scenario13Items=append(scenario13Items,"活动") }; return fmt.Sprint(scenario13Items), nil
   case 5: if input == "close" { return "saved", errors.New("close failed") }; return "saved", nil
